@@ -1,0 +1,32 @@
+name: Deploy to Azure Web App (SP Auth)
+
+on:
+  push:
+    branches: [ "main" ]   # mainへのpushで自動デプロイ
+  workflow_dispatch:        # 手動実行も可
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 今回は静的HTML想定。成果物をzip化（.gitとworkflowは除外）
+      - name: Zip artifact
+        run: |
+          zip -r app.zip . -x ".git/*" ".github/*"
+
+      # Azureへログイン（Service Principal）
+      - name: Azure Login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      # App Service へデプロイ（Windows/LinuxどちらでもOK）
+      - name: Deploy to Azure WebApp
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: "my-first-webapp-xxxx"     # ←ここをあなたのApp Service名に
+          package: app.zip
